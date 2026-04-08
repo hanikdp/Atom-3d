@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuantumElements 3D | Professional Chemistry Suite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&display=swap');
+        
+        body { 
+            margin: 0; 
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            color: white; 
+            font-family: 'Space Grotesk', sans-serif; 
+            overflow: hidden; 
+        }
+        canvas { display: block; }
+        .glass { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
+        .element-btn { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .element-btn:hover { transform: scale(1.1); background: #3b82f6; border-color: white; }
+        .active-element { background: #3b82f6 !important; border-color: white !important; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+        
+        /* UI Animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating-ui { animation: float 4s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+
+    <div class="absolute inset-0 pointer-events-none z-10 flex flex-col p-6 h-screen">
+        
+        <header class="flex justify-between items-center pointer-events-auto bg-black/20 p-4 rounded-2xl border border-white/5">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-xl">Q</div>
+                <h1 class="text-xl font-bold tracking-widest uppercase">Quantum<span class="text-blue-400">Lab</span> <span class="text-[10px] bg-blue-500/20 py-1 px-2 rounded ml-2">V2.0</span></h1>
+            </div>
+            <nav class="hidden md:flex space-x-8 text-[11px] uppercase tracking-[0.2em] font-medium opacity-60">
+                <a href="#" class="hover:text-blue-400 transition">Visualize</a>
+                <a href="#" class="hover:text-blue-400 transition">Equation Balancer</a>
+                <a href="#" class="hover:text-blue-400 transition">Solubility</a>
+                <a href="#" class="hover:text-blue-400 transition">Settings</a>
+            </nav>
+            <div class="flex gap-2">
+                <button class="px-4 py-2 bg-white/5 rounded-lg text-xs hover:bg-white/10 transition pointer-events-auto">Login</button>
+            </div>
+        </header>
+
+        <main class="flex-1 flex items-center justify-between mt-6 overflow-hidden">
+            
+            <section id="element-card" class="glass p-8 rounded-[2rem] w-[350px] pointer-events-auto floating-ui shadow-2xl">
+                <div class="flex justify-between items-start mb-2">
+                    <span id="card-number" class="text-5xl font-light opacity-50">1</span>
+                    <div class="text-right">
+                        <div class="text-[10px] opacity-40 uppercase tracking-widest">Weight</div>
+                        <div id="card-weight" class="text-lg">1.008 u</div>
+                    </div>
+                </div>
+                
+                <div id="card-symbol" class="text-8xl font-black text-transparent bg-clip-text bg-gradient-to-br from-blue-400 to-emerald-400 leading-none mb-4">H</div>
+                <h2 id="card-name" class="text-4xl font-bold mb-8">Hydrogen</h2>
+                
+                <div class="space-y-4">
+                    <div class="flex flex-col border-l-2 border-blue-500 pl-4 py-1">
+                        <span class="text-[10px] uppercase opacity-40 tracking-widest">Category</span>
+                        <span id="card-category" class="text-sm font-medium">Reactive Nonmetal</span>
+                    </div>
+                    <div class="flex flex-col border-l-2 border-white/10 pl-4 py-1">
+                        <span class="text-[10px] uppercase opacity-40 tracking-widest">Electron Configuration</span>
+                        <span id="card-config" class="text-sm font-mono">1s¹</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 pt-4">
+                        <div class="bg-white/5 p-3 rounded-xl border border-white/5">
+                            <div class="text-[9px] opacity-40 uppercase">Melting Pt</div>
+                            <div id="card-melt" class="text-sm">13.99 K</div>
+                        </div>
+                        <div class="bg-white/5 p-3 rounded-xl border border-white/5">
+                            <div class="text-[9px] opacity-40 uppercase">Boiling Pt</div>
+                            <div id="card-boil" class="text-sm">20.27 K</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="mt-10 w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 rounded-2xl transition-all shadow-lg shadow-blue-500/20 font-bold uppercase tracking-widest text-xs">
+                    View Electronic Shells
+                </button>
+            </section>
+
+            <section class="pointer-events-auto h-full flex flex-col items-end gap-4 max-w-[400px]">
+                <div class="text-[10px] uppercase tracking-[0.3em] opacity-40 mb-2">Quick Navigation Table</div>
+                <div id="table-grid" class="grid grid-cols-10 gap-2 p-4 glass rounded-3xl overflow-y-auto custom-scrollbar max-h-[80%]">
+                    </div>
+                <div class="glass p-4 rounded-2xl w-full text-xs leading-relaxed opacity-70 border-l-4 border-blue-500">
+                    <b class="text-blue-400">Pro Tip:</b> Use your mouse to rotate and zoom the 3D model in the center of the screen.
+                </div>
+            </section>
+        </main>
+
+        <footer class="mt-6 flex justify-between items-center text-[10px] uppercase tracking-widest opacity-30">
+            <div>© 2026 Quantum Chemistry Systems</div>
+            <div class="flex gap-6">
+                <span>Data Source: IUPAC 2024</span>
+                <span>Render: WebGL Core 3.0</span>
+            </div>
+        </footer>
+    </div>
+
+    <div id="canvas-container" class="absolute inset-0 cursor-grab active:cursor-grabbing"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- EXTENDED DATABASE ---
+        const elementsData = [
+            { n: 1, s: "H", name: "Hydrogen", w: 1.008, cat: "Reactive Nonmetal", melt: "13.99 K", boil: "20.27 K", shells: [1] },
+            { n: 2, s: "He", name: "Helium", w: 4.0026, cat: "Noble Gas", melt: "0.95 K", boil: "4.22 K", shells: [2] },
+            { n: 3, s: "Li", name: "Lithium", w: 6.94, cat: "Alkali Metal", melt: "453.65 K", boil: "1603 K", shells: [2, 1] },
+            { n: 6, s: "C", name: "Carbon", w: 12.011, cat: "Reactive Nonmetal", melt: "3823 K", boil: "4098 K", shells: [2, 4] },
+            { n: 7, s: "N", name: "Nitrogen", w: 14.007, cat: "Reactive Nonmetal", melt: "63.15 K", boil: "77.36 K", shells: [2, 5] },
+            { n: 8, s: "O", name: "Oxygen", w: 15.999, cat: "Reactive Nonmetal", melt: "54.36 K", boil: "90.19 K", shells: [2, 6] },
+            { n: 10, s: "Ne", name: "Neon", w: 20.180, cat: "Noble Gas", melt: "24.56 K", boil: "27.07 K", shells: [2, 8] },
+            { n: 11, s: "Na", name: "Sodium", w: 22.990, cat: "Alkali Metal", melt: "370.94 K", boil: "1156 K", shells: [2, 8, 1] },
+            { n: 26, s: "Fe", name: "Iron", w: 55.845, cat: "Transition Metal", melt: "1811 K", boil: "3134 K", shells: [2, 8, 14, 2] },
+            { n: 79, s: "Au", name: "Gold", w: 196.97, cat: "Transition Metal", melt: "1337.33 K", boil: "3129 K", shells: [2, 8, 18, 32, 18, 1] },
+            { n: 92, s: "U", name: "Uranium", w: 238.03, cat: "Actinide", melt: "1405.3 K", boil: "4404 K", shells: [2, 8, 18, 32, 21, 9, 2] }
+        ];
+
+        // --- SCENE INITIALIZATION ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        camera.position.set(5, 3, 10);
+
+        // --- DYNAMIC LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.PointLight(0x3b82f6, 10, 50);
+        mainLight.position.set(10, 10, 10);
+        scene.add(mainLight);
+
+        const backLight = new THREE.PointLight(0xffffff, 5, 50);
+        backLight.position.set(-10, -5, -5);
+        scene.add(backLight);
+
+        // --- 3D ATOM GENERATOR ---
+        let currentAtomGroup = new THREE.Group();
+        scene.add(currentAtomGroup);
+
+        const createAtom = (element) => {
+            scene.remove(currentAtomGroup);
+            currentAtomGroup = new THREE.Group();
+            
+            // Nucleus Visual
+            const nGeo = new THREE.IcosahedronGeometry(0.8, 3);
+            const nMat = new THREE.MeshPhongMaterial({ 
+                color: 0x3b82f6, 
+                emissive: 0x1d4ed8, 
+                shininess: 100,
+                flatShading: false 
+            });
+            const nucleus = new THREE.Mesh(nGeo, nMat);
+            currentAtomGroup.add(nucleus);
+
+            // Generate Shells based on Element Data
+            element.shells.forEach((count, index) => {
+                const radius = 2 + (index * 1.5);
+                
+                // Orbit Path
+                const pathGeo = new THREE.TorusGeometry(radius, 0.01, 16, 100);
+                const pathMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1 });
+                const path = new THREE.Mesh(pathGeo, pathMat);
+                path.rotation.x = Math.PI / 2;
+                currentAtomGroup.add(path);
+
+                // Electrons
+                for(let i = 0; i < count; i++) {
+                    const eGeo = new THREE.SphereGeometry(0.12, 16, 16);
+                    const eMat = new THREE.MeshStandardMaterial({ 
+                        color: 0x60a5fa, 
+                        emissive: 0x3b82f6,
+                        emissiveIntensity: 2
+                    });
+                    const electron = new THREE.Mesh(eGeo, eMat);
+                    
+                    const orbitData = {
+                        mesh: electron,
+                        angle: (i / count) * Math.PI * 2,
+                        radius: radius,
+                        speed: 0.005 + (0.01 / (index + 1))
+                    };
+                    
+                    electron.position.x = Math.cos(orbitData.angle) * radius;
+                    electron.position.z = Math.sin(orbitData.angle) * radius;
+                    
+                    // Store for animation
+                    electron.userData = orbitData;
+                    currentAtomGroup.add(electron);
+                }
+            });
+
+            scene.add(currentAtomGroup);
+        };
+
+        // --- UI & INTERACTION LOGIC ---
+        const updateUI = (el) => {
+            document.getElementById('card-number').innerText = el.n;
+            document.getElementById('card-symbol').innerText = el.s;
+            document.getElementById('card-name').innerText = el.name;
+            document.getElementById('card-weight').innerText = el.w + " u";
+            document.getElementById('card-category').innerText = el.cat;
+            document.getElementById('card-melt').innerText = el.melt;
+            document.getElementById('card-boil').innerText = el.boil;
+            
+            // Configuration shorthand (approximate)
+            document.getElementById('card-config').innerText = `Shells: ${el.shells.join(', ')}`;
+        };
+
+        const grid = document.getElementById('table-grid');
+        elementsData.forEach(el => {
+            const btn = document.createElement('button');
+            btn.className = `element-btn w-full aspect-square border border-white/10 rounded-lg text-[10px] font-bold flex flex-col items-center justify-center glass hover:z-20`;
+            btn.innerHTML = `<span>${el.n}</span><span class="text-sm">${el.s}</span>`;
+            btn.onclick = () => {
+                document.querySelectorAll('.element-btn').forEach(b => b.classList.remove('active-element'));
+                btn.classList.add('active-element');
+                createAtom(el);
+                updateUI(el);
+            };
+            grid.appendChild(btn);
+        });
+
+        // Initialize first element
+        createAtom(elementsData[0]);
+        updateUI(elementsData[0]);
+
+        // --- ANIMATION ENGINE ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            if (currentAtomGroup) {
+                currentAtomGroup.children.forEach(obj => {
+                    if (obj.userData.mesh) {
+                        const d = obj.userData;
+                        d.angle += d.speed;
+                        obj.position.x = Math.cos(d.angle) * d.radius;
+                        obj.position.z = Math.sin(d.angle) * d.radius;
+                        obj.rotation.y += 0.1;
+                    }
+                });
+                currentAtomGroup.rotation.y += 0.002;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
